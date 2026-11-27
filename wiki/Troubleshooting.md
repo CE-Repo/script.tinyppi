@@ -264,6 +264,9 @@ debug logging on, the `TinyPPI [bars]` lines tell what happens:
 - From a device **not on the home network** (a global IPv6 address the
   router lets through, a forwarded port), the page asks for the token too —
   see [Dashboard Security](Dashboard-Security#reading-without-the-token-home-network-only).
+- Over **Tailscale** or another VPN on `100.64.0.0/10`, the page asks for the
+  token too: these addresses are not private ones — see
+  [Dashboard Security](Dashboard-Security#vpns-on-the-carrier-grade-nat-range-tailscale).
 - A **bookmark with `?token=…`** from an older version no longer logs in: the
   token is only accepted in the page's own header now. Open the plain address
   and enter the token once.

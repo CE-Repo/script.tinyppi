@@ -19,6 +19,9 @@ And always:
 
 - **Never forward the dashboard's port to the internet.** If you need remote
   access, use a VPN into your home network.
+- **Behind a reverse proxy or tunnel on the box itself** (nginx, Caddy, a
+  Cloudflare tunnel and the like), turn on **Require the token for reading
+  too**: see [Reverse proxies](#reverse-proxies-and-tunnels).
 - Leave port 8080 to Kodi's own web server; the dashboard uses 8099 by default.
 
 ---
@@ -75,6 +78,29 @@ reading without the token is limited to clients on the **home network**:
 Any other client — over a global IPv6 address the router lets through, or a
 forwarded port — is asked for the token first, whatever **Require the token
 for reading too** says.
+
+### Reverse proxies and tunnels
+
+The dashboard judges a client by the address its connection comes from. A
+reverse proxy or tunnel running **on the box itself** (or on another device in
+the home network) connects from a loopback or private address, so every
+request it passes on — wherever on the internet it started — counts as one
+from the home network and may **read without the token**. The `Host` check
+below does not help either when the proxy rewrites the header or the name it
+is reached under is a home-network one.
+
+If anything forwards requests to the dashboard, turn on **Require the token
+for reading too**. Control needs the token in any case.
+
+### VPNs on the carrier-grade NAT range (Tailscale)
+
+Addresses from `100.64.0.0/10` (shared address space, used by Tailscale for
+IPv4 and by some VPNs and providers) are **not** private addresses, so a
+device reaching the box over one of them is asked for the token even for
+reading. That is on purpose: the range is also used by providers' carrier-grade NAT,
+which is not your home network. Enter the token once on that device, or reach
+the box over Tailscale's IPv6 address (`fd7a:115c:a1e0::/48`), which is a
+private (ULA) address and counts as home.
 
 ---
 

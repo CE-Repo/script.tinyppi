@@ -147,8 +147,9 @@ class FpsDropWatch(threading.Thread):
         self._holding = False
         # The last pass's clock and play time, to tell a seek by its jump.
         self._clock: tuple[float, float] | None = None
-        # The last reading, counted on the next pass unless a seek shows.
-        self._held_back: Reading | None = None
+        # The last reading and the play time it was taken at, counted on the
+        # next pass unless a seek shows.
+        self._held_back: tuple[Reading, float] | None = None
 
     def stop(self) -> None:
         """End the thread after its current pass."""
@@ -203,23 +204,26 @@ class FpsDropWatch(threading.Thread):
         self._misses = 0
         counted, self._held_back = self._held_back, reading
         if counted is not None:
+            # The play time of the reading counted, not of this pass's.
+            counted_reading, counted_at = counted
             before = self._tally.total
-            self._tally.update(*counted)
+            self._tally.update(*counted_reading)
             if self._tally.total > before:
                 _log(f"{self._tally.total - before} frame(s) dropped near "
-                     f"{played:.0f} s")
+                     f"{counted_at:.0f} s")
         self._publish(f"{self._tally.rate}|{self._tally.total}")
 
     @staticmethod
-    def _read(played: float | None) -> Reading | str:
-        """Return this pass's reading, or what was missing for one."""
+    def _read(played: float | None) -> tuple[Reading, float] | str:
+        """Return this pass's reading with its play time, or what was missing
+        for one."""
         if played is None:
             return "the play time"
         fps = _video_fps()
         if fps is None:
             return "the frame rate"
         layer = _read_layer()
-        return layer if isinstance(layer, str) else (*layer, fps)
+        return layer if isinstance(layer, str) else ((*layer, fps), played)
 
     def _missed(self, missing: str) -> None:
         """Note a pass without a reading; empty the row after a few."""
