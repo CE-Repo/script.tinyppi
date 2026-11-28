@@ -124,7 +124,11 @@ never fetches the portrait directly from an outside image service.
 
 Not directly, and you should not forward its port. Use a VPN into your home
 network. Under a non-home host name the dashboard asks for the token even for
-reading.
+reading. Over Tailscale's IPv4 addresses (`100.x.y.z`) it asks as well, as
+they are no private addresses. If you put a reverse proxy or tunnel in front
+of it, turn on **Require the token for reading too**: requests through the
+proxy otherwise count as coming from the home network — see
+[Dashboard Security](Dashboard-Security#reverse-proxies-and-tunnels).
 
 ### Can several people use the dashboard at once?
 

@@ -85,7 +85,8 @@ def test_skipped_frames_are_published_as_rate_and_total(driver):
     assert published() == "0|0"
     tick(watch)
     assert published() == "1|3" and fps_drop_reading() == (1, 3)
-    assert "TinyPPI [fps]: 3 frame(s) dropped near 26 s" in [line for _level, line in xbmc.LOG]
+    # The play time of the reading that showed the drop, a pass back.
+    assert "TinyPPI [fps]: 3 frame(s) dropped near 25 s" in [line for _level, line in xbmc.LOG]
     tick(watch, 10)
     assert published() == "0|3"
 
