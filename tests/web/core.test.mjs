@@ -86,6 +86,9 @@ async function booted(options = {}) {
 
 /* A stream the browser has given up on, and what the probe after it finds. */
 async function closeStream(view) {
+  /* A page still loading would answer its own first pageshow by opening a
+     new stream, after this one was closed. */
+  await view.shown;
   const stream = view.streams.at(-1);
   stream.readyState = view.window.EventSource.CLOSED;
   stream.emit("error");
