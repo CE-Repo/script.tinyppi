@@ -74,8 +74,21 @@ export function page({ scripts = ["core.js"], routes = {}, token = "" } = {}) {
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; };
   if (token) window.localStorage.setItem("tinyppi.token", token);
+  /* The scripts stand for ones met while the page is still being parsed, as
+     in a browser.  jsdom has already finished parsing by now and says so
+     ("interactive"), though DOMContentLoaded is still to come; until it does,
+     the page reads as loading, as it would to those scripts.  This listener
+     goes first, so the page's own see the real state. */
+  const { document } = window;
+  if (document.readyState === "interactive") {
+    Object.defineProperty(document, "readyState", { configurable: true, get: () => "loading" });
+    document.addEventListener("DOMContentLoaded", () => { delete document.readyState; }, { once: true });
+  }
+  /* The page's first pageshow, which a test lets pass before acting on a
+     page that has finished loading. */
+  const shown = new Promise((resolve) => window.addEventListener("pageshow", resolve, { once: true }));
   for (const name of scripts) run(dom, name);
-  return { window, streams, requests, dom };
+  return { window, streams, requests, dom, shown };
 }
 
 /** Let pending promise callbacks run. */
