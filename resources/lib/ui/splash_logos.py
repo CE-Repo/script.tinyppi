@@ -64,7 +64,7 @@ def is_converting(hdr_type: str, gamut: str, dv_converted: bool = False) -> bool
 
     non_dv_source     = hdr_type in ("hdr10", "hlg", "hdr10+", "")
     hdr_or_dv_source  = hdr_type in ("hdr10", "hlg", "hdr10+") or "dolby" in hdr_type
-    sdr_or_dv_source  = hdr_type in ("", "hdr10+") or "dolby" in hdr_type
+    sdr_or_dv_source  = hdr_type in ("", "hdr10+", "hlg") or "dolby" in hdr_type
 
     if non_dv_source and "DV" in gamut:
         return True

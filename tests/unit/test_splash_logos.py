@@ -27,6 +27,7 @@ def test_the_output_mode_picks_the_logo_key(gamut, token):
     ("", "DV-LL", True),                     # SDR shown as Dolby Vision
     ("dolbyvision", "SDR BT709", True),      # DV tone-mapped to SDR
     ("hlg", "SDR", True),
+    ("hlg", "HDR10 BT2020", True),           # HLG tone-mapped to HDR10
     ("dolbyvision", "HDR10 BT2020", True),   # DV as HDR10
     ("", "HDR10 BT2020", True),              # SDR up-converted
     ("dolbyvision", "DV-STD", False),        # passed through
