@@ -141,6 +141,59 @@ def test_the_custom_colours_file_is_not_read_without_the_old_marker(legacy_file,
     assert home().getProperty("TinyPPI.ConvertYesColor") == "FF123456"
 
 
+class Recording:
+    """A Home window that records its writes."""
+
+    def __init__(self):
+        self.props, self.writes = {}, []
+
+    def getProperty(self, key):
+        return self.props.get(key, "")
+
+    def setProperty(self, key, value):
+        self.writes.append(key)
+        self.props[key] = value
+
+    def clearProperty(self, key):
+        self.props.pop(key, None)
+
+
+def test_an_unchanged_theme_is_not_written_again():
+    window = Recording()
+    theme.apply_theme(window)
+    assert len(window.writes) == len(theme._THEME_PROPERTIES) + 2       # the unit label, the digest
+    window.writes.clear()
+    theme.apply_theme(window)
+    assert window.writes == []
+
+
+def test_a_changed_setting_writes_the_theme_again():
+    use(title_opacity="100")
+    window = Recording()
+    theme.apply_theme(window)
+    use(title_color=hex_value("ABCDEF"))
+    theme.apply_theme(window)
+    assert window.getProperty("TinyPPI.TitleColor") == "FFABCDEF"
+
+
+def test_an_emptied_home_window_gets_the_theme_again():
+    # A skin reload empties Home, the digest with the colours.
+    window = Recording()
+    theme.apply_theme(window)
+    window.props.clear()
+    theme.apply_theme(window)
+    assert window.getProperty("TinyPPI.ConvertYesColor") == FOREST
+
+
+def test_colours_published_unsaved_give_way_to_the_settings():
+    # The colour picker publishes a value the settings dialog has not saved.
+    use(title_color=hex_value("111111"), title_opacity="100")
+    window = Recording()
+    theme.apply_theme(window, xbmcaddon.Addon(), overrides={"title_color": hex_value("ABCDEF")})
+    theme.apply_theme(window)
+    assert window.getProperty("TinyPPI.TitleColor") == "FF111111"
+
+
 # --- Migrating the old forms ---------------------------------------------------------
 
 def test_old_hex_values_are_rewritten_and_the_file_removed(legacy_file, monkeypatch):

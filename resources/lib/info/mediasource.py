@@ -299,24 +299,25 @@ def _disc_release_type(path: str) -> str:
     return "BD Disc" if path.lower().startswith("bluray://") else "DVD Disc"
 
 
-def is_live() -> bool:
-    """Return whether the item is a live stream rather than a served file.
+# One condition each: Kodi evaluates a condition only between two GUI
+# frames, so every getCondVisibility waits up to a frame during playback.
+#
+# ``Player.IsLive`` exists only from Kodi 22; older versions use the skin's
+# own test: an internet stream without a duration is live.
+_LIVE = "Player.IsLive | [Player.IsInternetStream + String.IsEmpty(Player.Duration)]"
+# Recordings count as PVR too: they have no release name and cannot be
+# stat'd.
+_PVR = "PVR.IsPlayingTV | PVR.IsPlayingRadio | PVR.IsPlayingRecording"
 
-    ``Player.IsLive`` exists only from Kodi 22; older versions use the skin's
-    own test: an internet stream without a duration is live.
-    """
-    return cond("Player.IsLive") or cond(
-        "Player.IsInternetStream + String.IsEmpty(Player.Duration)")
+
+def is_live() -> bool:
+    """Return whether the item is a live stream rather than a served file."""
+    return cond(_LIVE)
 
 
 def is_pvr() -> bool:
-    """Return whether a PVR item is playing.
-
-    Recordings count as PVR too: they have no release name and cannot be
-    stat'd.
-    """
-    return (cond("PVR.IsPlayingTV") or cond("PVR.IsPlayingRadio")
-            or cond("PVR.IsPlayingRecording"))
+    """Return whether a PVR item is playing."""
+    return cond(_PVR)
 
 
 def _live_segments(raw_path: str, protocol: str) -> list[str]:
@@ -349,8 +350,9 @@ def get_MediaSourceVar() -> str:
     raw_path = raw_path or path
 
     protocol = _stream_protocol(path)
+    # A file, the usual case, costs one condition (see _LIVE).
     segments = (_live_segments(raw_path, protocol)
-                if is_pvr() or protocol or is_live()
+                if protocol or cond(f"{_PVR} | {_LIVE}")
                 else _file_segments(raw_path, path))
 
     text = " · ".join(segment for segment in segments if segment)

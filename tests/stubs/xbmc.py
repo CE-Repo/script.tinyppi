@@ -31,7 +31,43 @@ def getInfoLabel(label):
 
 
 def getCondVisibility(condition):
-    return CONDITIONS.get(condition, False)
+    """Look *condition* up in CONDITIONS.
+
+    An expression not set as a whole combines its terms as Kodi does:
+    ``|`` or, ``+`` and, ``!`` not, ``[...]`` groups.
+    """
+    return _evaluate(condition.strip())
+
+
+def _split(expression, operator):
+    """Split *expression* at the *operator*s outside brackets."""
+    parts, depth, start = [], 0, 0
+    for index, char in enumerate(expression):
+        if char in "[(":
+            depth += 1
+        elif char in "])":
+            depth -= 1
+        elif char == operator and depth == 0:
+            parts.append(expression[start:index].strip())
+            start = index + 1
+    parts.append(expression[start:].strip())
+    return parts
+
+
+def _evaluate(expression):
+    if expression in CONDITIONS:
+        return CONDITIONS[expression]
+    alternatives = _split(expression, "|")
+    if len(alternatives) > 1:
+        return any(_evaluate(part) for part in alternatives)
+    terms = _split(expression, "+")
+    if len(terms) > 1:
+        return all(_evaluate(part) for part in terms)
+    if expression.startswith("!"):
+        return not _evaluate(expression[1:].strip())
+    if expression.startswith("[") and expression.endswith("]"):
+        return _evaluate(expression[1:-1].strip())
+    return False
 
 
 def executebuiltin(command, wait=False):
@@ -77,7 +113,9 @@ class Player:
         return False
 
     def isPlayingVideo(self):
-        return False
+        # Kodi answers this and the condition Player.HasVideo from the same
+        # player state, so a test sets either through CONDITIONS.
+        return CONDITIONS.get("Player.HasVideo", False)
 
     def getPlayingFile(self):
         raise RuntimeError("nothing is playing")

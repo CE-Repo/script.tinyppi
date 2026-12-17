@@ -15,7 +15,7 @@ in the middle of a film and must know the regular framing by then.
 """
 
 import xbmc
-from core.utils import PROP_WIDEST_ASPECT, first_float, home_window
+from core.utils import PROP_WIDEST_ASPECT, first_float, has_video, home_window
 from info.dvinfo import get_l5_offsets
 from info.properties import STANDARD_ARS, get_AspectRatioVar
 
@@ -73,7 +73,7 @@ class FramingWatch:
 
     def follow(self) -> None:
         """Run one pass."""
-        if not xbmc.getCondVisibility("Player.HasVideo"):
+        if not has_video():
             self.clear()
             return
         source = xbmc.getInfoLabel("Player.FilenameAndPath")

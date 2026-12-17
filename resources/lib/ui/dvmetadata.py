@@ -27,6 +27,7 @@ from core.utils import (
     ChangeHighlighter,
     highlight_hold,
     home_window,
+    in_fullscreen_video,
     join_refresh_thread,
     log_refresh_failure,
 )
@@ -530,7 +531,7 @@ class DVMetadataDialog(xbmcgui.WindowXMLDialog):
             while self._running and not self._monitor.abortRequested():
                 if not player.isPlaying():
                     break
-                if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+                if not in_fullscreen_video():
                     break
 
                 try:

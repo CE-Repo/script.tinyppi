@@ -53,6 +53,25 @@ def test_a_read_pass_reads_each_label_and_condition_once():
     assert utils.cond("Player.HasVideo") is False
 
 
+@pytest.mark.parametrize(("window_id", "expected"), [
+    (12005, True),
+    (0x10000 | 12005, True),        # another instance of the window
+    (10000, False),
+    (12006, False),
+])
+def test_fullscreen_video_is_read_from_the_active_window(monkeypatch, window_id, expected):
+    monkeypatch.setattr(xbmcgui, "getCurrentWindowId", lambda: window_id)
+    monkeypatch.setattr(xbmc, "getCondVisibility", pytest.fail)     # waits for a GUI frame
+    assert utils.in_fullscreen_video() is expected
+
+
+@pytest.mark.parametrize("playing", [True, False])
+def test_a_playing_video_is_asked_of_the_player(monkeypatch, playing):
+    monkeypatch.setattr(xbmc.Player, "isPlayingVideo", lambda self: playing)
+    monkeypatch.setattr(xbmc, "getCondVisibility", pytest.fail)     # waits for a GUI frame
+    assert utils.has_video() is playing
+
+
 def test_the_home_window_is_shared_within_a_pass_only():
     with utils.read_pass():
         assert utils.home_window() is utils.home_window()

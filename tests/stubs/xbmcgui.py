@@ -7,6 +7,8 @@ Controls remember what was done to them (``calls`` and the plain fields
 below); dialogs append ``(method, args, kwargs)`` to ``DIALOGS``.
 """
 
+import xbmc
+
 ACTION_MOVE_LEFT, ACTION_MOVE_RIGHT, ACTION_MOVE_UP, ACTION_MOVE_DOWN = 1, 2, 3, 4
 ACTION_SELECT_ITEM, ACTION_PREVIOUS_MENU, ACTION_STOP, ACTION_NAV_BACK = 7, 10, 13, 92
 NOTIFICATION_INFO, NOTIFICATION_WARNING, NOTIFICATION_ERROR = "info", "warning", "error"
@@ -236,7 +238,9 @@ def getScreenHeight():
 
 
 def getCurrentWindowId():
-    return 10000
+    # Fullscreen video is a window, so Kodi's Window.IsActive(fullscreenvideo)
+    # and the active window id agree; a test sets either through CONDITIONS.
+    return 12005 if xbmc.CONDITIONS.get("Window.IsActive(fullscreenvideo)") else 10000
 
 
 def getCurrentWindowDialogId():

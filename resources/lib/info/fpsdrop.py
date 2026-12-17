@@ -55,7 +55,7 @@ import time
 import xbmc
 from core.helpers import FrameTally, read_decoded_count, read_toggle_count, read_video_pts
 from core.log import channel
-from core.utils import PROP_FPS_DROP, first_float, home_window
+from core.utils import PROP_FPS_DROP, first_float, has_video, home_window
 
 # Seconds from one pass to the next.
 SAMPLE_INTERVAL = 1.0
@@ -183,7 +183,7 @@ class FpsDropWatch(threading.Thread):
             _log(f"counting the dropped frames failed: {error}", xbmc.LOGWARNING)
 
     def _sample(self) -> None:
-        playing = xbmc.getCondVisibility("Player.HasVideo")
+        playing = has_video()
         source = xbmc.getInfoLabel("Player.FilenameAndPath") if playing else ""
         if source != self._source:
             # Another title, or none: start over, once its picture settles.

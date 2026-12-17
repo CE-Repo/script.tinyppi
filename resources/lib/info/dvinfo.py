@@ -35,7 +35,7 @@ import time
 
 import xbmc
 from core.log import channel
-from core.utils import home_window, localized
+from core.utils import has_video, home_window, localized
 from info.dvfields import EL_TAGS, build_info, empty_info
 from info.dvformat import Block
 
@@ -257,7 +257,10 @@ class _Snapshots:
                 return self._info, self._playing
             mapping = now < self._mapping_until
 
-        if not xbmc.getCondVisibility("Player.HasVideo"):
+        # Not the condition: it waits for a GUI frame, and while the
+        # overlay fills its fields the snapshot expires and is renewed
+        # several times, so the waits added up to seconds.
+        if not has_video():
             empty = empty_info()
             with self._lock:
                 self._key     = None
