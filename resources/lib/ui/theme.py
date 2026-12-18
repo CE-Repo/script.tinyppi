@@ -10,6 +10,7 @@ in Kodi's color picker with the add-on's palette (see ``pick_color``).
 """
 
 import contextlib
+import hashlib
 import json
 import os
 import re
@@ -439,25 +440,24 @@ _COLOR_SETTINGS = {
     for _property, palette, setting_id in _THEME_PROPERTIES
 }
 
+# Home property with the digest of the colors last published (see
+# apply_theme).
+_THEME_STAMP = "TinyPPI.ThemeStamp"
 
-def apply_theme(home: PropertyTarget, addon: xbmcaddon.Addon | None = None,
-                overrides: dict[str, str] | None = None) -> None:
-    """Read the color settings and publish them as Home-window properties.
 
-    Call before opening the overlay so the skin can resolve every color.
-    """
-    addon = addon or settings.addon()
-
+def _theme_values(addon: xbmcaddon.Addon,
+                  overrides: dict[str, str] | None) -> list[tuple[str, str]]:
+    """Return every theme property with the value the settings give it."""
     values = [
         (property_name, setting_id, _setting_value(addon, setting_id, overrides))
         for property_name, _palette, setting_id in _THEME_PROPERTIES
     ]
-    # Read the old JSON file only for unmigrated values; this runs four
-    # times a second from the splash controller.
+    # Read the old JSON file only for unmigrated values.
     legacy = (_load_legacy_custom()
               if any(value == _LEGACY_CUSTOM for _name, _id, value in values)
               else {})
 
+    published = []
     for property_name, setting_id, value in values:
         color = _resolve(_COLOR_SETTINGS[setting_id], value,
                          legacy.get(setting_id, ""))
@@ -468,12 +468,46 @@ def apply_theme(home: PropertyTarget, addon: xbmcaddon.Addon | None = None,
             _DEFAULT_OPACITIES.get(setting_id, _DEFAULT_OPACITY),
             overrides,
         )
-        home.setProperty(property_name, alpha + color[2:])
+        published.append((property_name, alpha + color[2:]))
 
-    home.setProperty(
+    published.append((
         "TinyPPI.UnitLabel",
         _pick(_UNIT_LABELS, _setting_value(addon, "unit_type", overrides)),
-    )
+    ))
+    return published
+
+
+def _theme_stamp(values: list[tuple[str, str]]) -> str:
+    """Return a short digest of *values*, stored next to them on Home."""
+    text = "\n".join(f"{name}={value}" for name, value in values)
+    return hashlib.blake2b(text.encode("utf-8"), digest_size=8).hexdigest()
+
+
+def apply_theme(home: PropertyTarget, addon: xbmcaddon.Addon | None = None,
+                overrides: dict[str, str] | None = None) -> None:
+    """Read the color settings and publish them as Home-window properties.
+
+    Call before opening the overlay so the skin can resolve every color.
+
+    Writes only when the colors differ from what Home holds, judged by a
+    digest published with them (``_THEME_STAMP``): each open used to write
+    all ~65 again, every write taking Kodi's GUI lock and handing the
+    interpreter lock back and forth, while the other threads (the side-data
+    service above all) want it too.  The digest lives on Home with the
+    colors, so another process (the color picker, a launch that opens the
+    view itself) and a skin reload that empties Home stay in step.
+    """
+    addon = addon or settings.addon()
+
+    values = _theme_values(addon, overrides)
+    stamp  = _theme_stamp(values)
+    if home.getProperty(_THEME_STAMP) == stamp:
+        return
+
+    for property_name, value in values:
+        home.setProperty(property_name, value)
+    # Last, so an interrupted pass is written again next time.
+    home.setProperty(_THEME_STAMP, stamp)
 
 
 def _ask_hex(addon: xbmcaddon.Addon, spec: _ColorSetting, current_rgb: str) -> str | None:

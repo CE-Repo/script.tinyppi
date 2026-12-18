@@ -21,7 +21,7 @@ from core.constants import (
     PROP_SERVICE,
 )
 from core.log import channel
-from core.utils import home_window
+from core.utils import has_video, home_window
 from info.barscan import BarScanner
 from info.fpsdrop import FpsDropWatch
 from ui import fonts
@@ -209,7 +209,7 @@ class KodiMonitor(xbmc.Monitor):
                     or addon.getSettingBool("splash_show_on_osd")
                     or addon.getSettingBool("splash_show_on_tinyppi")):
                 return
-            if not xbmc.getCondVisibility("Player.HasVideo"):
+            if not has_video():
                 return
         except Exception as exc:
             _log(f"Exception starting splash: {exc}", xbmc.LOGERROR)

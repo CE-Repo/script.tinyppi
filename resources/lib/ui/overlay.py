@@ -28,6 +28,7 @@ from core.utils import (
     effective_hdr_type,
     highlight_hold,
     home_window,
+    in_fullscreen_video,
     is_effective_dv,
     join_refresh_thread,
     localized,
@@ -200,7 +201,7 @@ def _preflight(home: PropertyTarget, player: xbmc.Player, toggle_log: str) -> bo
         log("720p skin detected – unsupported", xbmc.LOGWARNING)
         return False
 
-    if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+    if not in_fullscreen_video():
         return False
 
     if not player.isPlaying():
@@ -263,7 +264,10 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
         self._running   = False
         self._monitor   = xbmc.Monitor()
         self._opened_at = 0.0
-        self._offset: tuple[int, int] | None = None
+        # Where groups 5000 and 5100 are: the skin places both at (0, 0).
+        # Only a change is sent, as each setPosition waits for the gap
+        # between two GUI frames; the default placement sends none.
+        self._offset: tuple[int, int] = (0, 0)
         self._auto_hide = 0
         self._nudge     = (0, 0)
         self._nudge_on  = False
@@ -271,7 +275,7 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
         self._offset_pct    = (0, 0)
         self._dv_offset_pct = 100
         self._thread: threading.Thread | None = None
-        self._dv_channel_offset: tuple[int, int] | None = None
+        self._dv_channel_offset: tuple[int, int] = (0, 0)
         self._refresh_failed    = False
         # Highlight state for the DV readings, built in onInit.  _shown is
         # what the window holds (with markup), unlike self.published (see
@@ -527,7 +531,7 @@ class TinyPPIDialog(xbmcgui.WindowXMLDialog):
             while self._running and not self._monitor.abortRequested():
                 if not player.isPlaying():
                     break
-                if not xbmc.getCondVisibility("Window.IsActive(fullscreenvideo)"):
+                if not in_fullscreen_video():
                     break
                 if self._auto_hide and time.time() - self._opened_at >= self._auto_hide:
                     break

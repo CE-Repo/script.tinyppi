@@ -122,6 +122,34 @@ def cond(condition: str) -> bool:
         return value
 
 
+# Kodi's fullscreen video window; the bits above the mask number instances.
+_WINDOW_FULLSCREEN_VIDEO = 12005
+_WINDOW_ID_MASK          = 0xFFFF
+
+
+def has_video() -> bool:
+    """Return whether a video plays: Kodi's ``Player.HasVideo``.
+
+    Asked of the player itself, which answers that condition from the same
+    state, as a condition would wait for a GUI frame (see
+    ``in_fullscreen_video``).
+    """
+    return xbmc.Player().isPlayingVideo()
+
+
+def in_fullscreen_video() -> bool:
+    """Return whether the fullscreen video window is the active window.
+
+    Kodi's ``Window.IsActive(fullscreenvideo)``: fullscreen video is a
+    window, never a dialog, so the active window id answers it.  A
+    condition is evaluated only between two frames of Kodi's GUI loop,
+    so during playback each ``getCondVisibility`` waits up to a frame
+    (42 ms at 24 Hz, longer when the GUI renders slower); the id comes
+    back at once.
+    """
+    return xbmcgui.getCurrentWindowId() & _WINDOW_ID_MASK == _WINDOW_FULLSCREEN_VIDEO
+
+
 def effective_hdr_type() -> str:
     """Return the HDR type the overlay layout follows.
 

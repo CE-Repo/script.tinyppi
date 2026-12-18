@@ -27,7 +27,13 @@ import time
 import xbmc
 from core import settings
 from core.log import channel
-from core.utils import PROP_CAN_MEASURE, PROP_MEASURED_BARS, coded_frame, home_window
+from core.utils import (
+    PROP_CAN_MEASURE,
+    PROP_MEASURED_BARS,
+    coded_frame,
+    has_video,
+    home_window,
+)
 from info.bars import (
     CONFIRM_SECONDS,
     DARK_CONFIRM_SECONDS,
@@ -260,8 +266,7 @@ class BarScanner(threading.Thread):
         With the setting on every video is measured, Dolby Vision with L5
         included.
         """
-        return (self._supported and self._enabled()
-                and xbmc.getCondVisibility("Player.HasVideo"))
+        return self._supported and self._enabled() and has_video()
 
     @staticmethod
     def _enabled() -> bool:

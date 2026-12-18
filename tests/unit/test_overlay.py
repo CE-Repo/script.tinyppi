@@ -270,17 +270,24 @@ def test_the_arrow_keys_nudge_the_overlay_when_enabled(opened, action, expected)
     assert position(dialog) == expected
 
 
+def test_the_skins_placement_is_not_sent(opened):
+    # Both groups sit at (0, 0) in the skin; each setPosition waits for a
+    # GUI frame, so the default placement must cost none.
+    dialog = opened()
+    assert moves(dialog) == [] and moves(dialog, 5100) == []
+
+
 def test_the_arrow_keys_do_nothing_by_default(opened):
     dialog = opened()
     dialog.onAction(xbmcgui.Action(xbmcgui.ACTION_MOVE_RIGHT))
-    assert moves(dialog) == [(0, 0)]
+    assert moves(dialog) == []
 
 
 def test_other_keys_do_not_nudge(opened):
     dialog = opened(nudge_position=True)
     dialog.calls.clear()
     dialog.onAction(xbmcgui.Action(xbmcgui.ACTION_STOP))
-    assert moves(dialog) == [(0, 0)] and dialog.calls == []
+    assert moves(dialog) == [] and dialog.calls == []
 
 
 def test_the_nudge_stops_at_the_screen_edge_and_comes_back_at_once(opened):
