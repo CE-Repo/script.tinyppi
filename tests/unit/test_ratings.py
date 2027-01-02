@@ -6,11 +6,26 @@
 import pytest
 
 import xbmc
-from web import ratings
+from web import awards, ratings
 from web.ratings import age_rating, home_country, no_ratings, playing_ratings, rating_list
 
 IMDB = {"default": True, "rating": 8.54, "votes": 612345}
 TMDB = {"default": False, "rating": 8.2, "votes": 6120}
+
+# Awards of the tests' own, in the shape of resources/data/awards.json: the
+# shipped list is brought up to date from Wikidata every month.
+AWARDS = {
+    "movie": {"titles": {"290272": {"oscar": [["Best Sound (2025)"], 3], "globe": [[], 2]}},
+              "imdb": {"tt15239678": "290272"}, "tmdb": {"693134": "290272"}},
+    "tv": {"titles": {"75299": {"globe": [["Best Television Series (1999)"], 9], "emmy": [[], 44]},
+                      "81189": {"bafta": [[], 1]}},
+           "imdb": {"tt0141842": "75299"}, "tmdb": {"1398": "75299", "1": "81189"}},
+}
+
+
+@pytest.fixture(autouse=True)
+def awards_list(monkeypatch):
+    monkeypatch.setattr(awards, "_table", lambda: AWARDS)
 
 
 class Kodi:
@@ -189,9 +204,9 @@ def test_a_film_brings_every_kind_of_rating():
         "ratings": [{"source": "imdb", "rating": 8.5, "votes": 612345},
                     {"source": "tmdb", "rating": 8.2, "votes": 6120}],
         "mpaa": "FSK 12", "age": "fsk12", "age_level": "12", "userrating": 9, "top250": 27,
-        # Looked up by its ids in resources/data/awards.json.
-        "awards": [{"award": "oscar", "won": ["Best Sound (2025)", "Best Visual Effects (2025)"],
-                    "nominated": 3}],
+        # Looked up by its ids in the awards list.
+        "awards": [{"award": "oscar", "won": ["Best Sound (2025)"], "nominated": 3},
+                   {"award": "globe", "won": [], "nominated": 2}],
         "ids": {"imdb": "tt15239678", "tmdb": "693134"},
         # And for OMDb to be asked by.
         "imdb": "tt15239678",
